@@ -387,7 +387,13 @@
     html.setProperty("--kapi-page-right", `${right}px`);
   }
   new ResizeObserver(placePageTools).observe(main);
-  new MutationObserver(placePageTools).observe(document.documentElement, { attributes: true, attributeFilter: ["data-kapi-panel-collapsed", "data-kapi-outline-open"] });
+  new MutationObserver(() => {
+    placePageTools();
+    placeRing();
+    placeAsk();
+    placeCopy();
+    placePop();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-kapi-panel-collapsed", "data-kapi-outline-open"] });
   addEventListener("resize", placePageTools);
   placePageTools();
 
