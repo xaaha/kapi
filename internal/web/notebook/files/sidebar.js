@@ -53,7 +53,7 @@ export function registerNotesSearch() {
     } else search.input.removeAttribute("aria-activedescendant");
   };
   const draw = () => {
-    const query = search.scope === "notes" ? search.input.value : "";
+    const query = search.scope === "notes" && search.typedScope === "notes" ? search.input.value : "";
     redraw(list, () => render(list, pages, query, fresh));
     if (search.scope === "notes") setActive((activeID && document.getElementById(activeID)) || rows()[0] || null);
   };

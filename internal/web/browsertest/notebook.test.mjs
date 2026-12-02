@@ -231,6 +231,7 @@ test("one Cmd/Ctrl+K dialog defaults to Notes, shares its input across scopes, a
       await p.waitFor(`!document.querySelector('.kapi-search-dialog').hidden`);
       assert.equal(await p.eval(`document.querySelector('[data-search-scope="notes"]').getAttribute('aria-pressed')`), "true");
       await p.eval(`window.sharedSearchInput = document.querySelector('.kapi-search-input'); window.navigationEvents = []; addEventListener('keydown', e => e.ctrlKey && navigationEvents.push(e), true)`);
+      const rowsBefore = await p.eval(`document.querySelectorAll('.kapi-switcher-row').length`);
       const first = await p.eval(`sharedSearchInput.getAttribute('aria-activedescendant')`);
       await p.key("n", { ctrl: true });
       assert.notEqual(await p.eval(`sharedSearchInput.getAttribute('aria-activedescendant')`), first);
@@ -249,6 +250,8 @@ test("one Cmd/Ctrl+K dialog defaults to Notes, shares its input across scopes, a
       await p.eval(`document.querySelector('[data-search-scope="notes"]').click()`);
       assert.equal(await p.eval(`document.querySelector('.kapi-search').hidden`), true);
       assert.equal(await p.eval(`sharedSearchInput === document.querySelector('.kapi-search-input')`), true);
+      assert.equal(await p.eval(`sharedSearchInput.value`), "two");
+      assert.equal(await p.eval(`document.querySelectorAll('.kapi-switcher-row').length`), rowsBefore);
       await p.key("Escape");
       await p.key("k", { ctrl: true });
       assert.equal(await p.eval(`document.querySelector('[data-search-scope="notes"]').getAttribute('aria-pressed')`), "true");

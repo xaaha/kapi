@@ -16,6 +16,7 @@ export function searchDialog() {
   const providers = new Map();
   const triggers = new Set();
   let scope = "notes";
+  let typedScope = null;
   let session = 0;
   const input = h("input", { type: "search", class: "kapi-search-input kapi-switcher-search nb-search", placeholder: SCOPES.notes.placeholder, "aria-label": SCOPES.notes.placeholder, role: "combobox", "aria-expanded": "true", "aria-autocomplete": "list", autocomplete: "off", spellcheck: "false" });
   const pills = h("div", { class: "kapi-search-scopes", role: "group", "aria-label": "Search scope" });
@@ -71,7 +72,10 @@ export function searchDialog() {
       syncTriggers();
     },
   });
-  input.addEventListener("input", () => providers.get(scope)?.onInput?.());
+  input.addEventListener("input", () => {
+    typedScope = scope;
+    providers.get(scope)?.onInput?.();
+  });
   input.addEventListener("keydown", (event) => {
     if (event.isComposing || event.keyCode === 229) return;
     providers.get(scope)?.onKey?.(event);
@@ -91,6 +95,7 @@ export function searchDialog() {
   const api = Object.freeze({
     input, dialog,
     get scope() { return scope; },
+    get typedScope() { return typedScope; },
     isOpen: controller.isOpen,
     register(id, provider) {
       providers.set(id, provider);
