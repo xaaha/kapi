@@ -1091,3 +1091,23 @@ test("Flip on a plain Mermaid flowchart rewrites its header direction and flips 
     await p.close();
   }
 });
+
+test("typing into a plain checklist item saves it", async () => {
+  const file = join(projectA, "tasks.html");
+  writeFileSync(file, `<h1>Tasks</h1>\n<ul>\n<li><input type="checkbox"> Write the result.</li>\n</ul>\n`);
+  const url = kapi(projectA, "open", "tasks.html").split("\n")[0];
+  const p = await browser.open(url, { ready: "!!document.querySelector('.kapi-task-body')", width: 1440, height: 900 });
+  try {
+    const at = await p.eval(`(r => ({ x: r.x + 10, y: r.y + r.height / 2 }))(document.querySelector('.kapi-task-body').getBoundingClientRect())`);
+    for (const clickCount of [1, 2]) {
+      await p.call("Input.dispatchMouseEvent", { type: "mousePressed", ...at, button: "left", clickCount });
+      await p.call("Input.dispatchMouseEvent", { type: "mouseReleased", ...at, button: "left", clickCount });
+    }
+    await p.waitFor(`document.activeElement?.isContentEditable === true`);
+    await p.eval(`(t => getSelection().collapse(t, t.length))(document.activeElement.querySelector('.kapi-task-body')?.lastChild ?? document.activeElement.lastChild)`);
+    await p.type(" Then link it.");
+    await p.waitFor(`document.querySelector('.kapi-save-state')?.textContent.startsWith('Saved') || document.querySelector('.kapi-save-state')?.textContent.startsWith('Not saved')`, 5000);
+    assert.equal(await p.eval(`document.querySelector('.kapi-save-state').textContent`), "Saved");
+    assert.match(readFileSync(file, "utf8"), /Write the result\. Then link it\./);
+  } finally { await p.close(); }
+});
