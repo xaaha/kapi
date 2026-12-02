@@ -64,7 +64,7 @@ func renderHTMLComponent(b *bytes.Buffer, n *html.Node) bool {
 		if box == nil {
 			return false
 		}
-		writeStart(b, "li", componentAttrs(n, "kapi-task", "task"))
+		writeStart(b, "li", withoutAttr(componentAttrs(n, "kapi-task", "task"), textAttr))
 		attrs := proseAttrs(box, allowedTags["input"])
 		attrs = setHTMLAttr(attrs, "aria-label", nativeTaskText(box))
 		writeStart(b, "input", attrs)
@@ -117,6 +117,16 @@ func componentAttrs(n *html.Node, class, component string) []html.Attribute {
 	attrs := proseAttrs(n, allowedTags[n.Data])
 	attrs = setHTMLAttr(attrs, "class", strings.TrimSpace(attrValFrom(attrs, "class")+" "+class))
 	return setHTMLAttr(attrs, "data-kapi-component", component)
+}
+
+func withoutAttr(attrs []html.Attribute, key string) []html.Attribute {
+	out := attrs[:0]
+	for _, a := range attrs {
+		if a.Namespace != "" || a.Key != key {
+			out = append(out, a)
+		}
+	}
+	return out
 }
 
 func setHTMLAttr(attrs []html.Attribute, key, value string) []html.Attribute {

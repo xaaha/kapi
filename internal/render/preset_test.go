@@ -58,6 +58,13 @@ func TestBadgeAcceptsHexTonesWithThemeAwareDerivedColours(t *testing.T) {
 	}
 }
 
+func TestNativeTaskHasOneTextPart(t *testing.T) {
+	out := render(t, `<ul data-kapi-id="listlist"><li data-kapi-id="tasktask"><input type="checkbox">Ship it</li></ul>`)
+	if n := strings.Count(out, `data-kapi-text="tasktask"`); n != 1 {
+		t.Errorf("a native task has %d text parts, want 1:\n%s", n, out)
+	}
+}
+
 func TestStandardHTMLGetsComponentFormatting(t *testing.T) {
 	src := `<details data-kapi-id="details1"><summary>Why?</summary><p>Because.</p></details>` +
 		`<pre data-kapi-id="codecode"><code class="language-go">fmt.Println("hi")</code></pre>` +
