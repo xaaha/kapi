@@ -52,6 +52,7 @@ type Pages interface {
 	Library() (root string, folders []string, err error)
 	Save(path, folder string) (string, error)
 	Unsave(path string) error
+	End(path string) (eventlog.Event, error)
 	Delete(id string) (app.Deleted, error)
 	Restore(id string) (app.Deleted, error)
 	Missing(id string) (app.Missing, bool)
@@ -756,12 +757,12 @@ func (s *Server) handleDeleteNotes(w http.ResponseWriter, r *http.Request, _ *pa
 	app.JSON(w, http.StatusOK, map[string]uint64{"seq": e.Seq})
 }
 
-func (s *Server) handleEnd(w http.ResponseWriter, r *http.Request, _ *page.Store, l *eventlog.Log) {
+func (s *Server) handleEnd(w http.ResponseWriter, r *http.Request, st *page.Store, _ *eventlog.Log) {
 	var in struct{}
 	if !app.Decode(w, r, &in) {
 		return
 	}
-	e, err := l.End("human")
+	e, err := s.pages.End(st.Path())
 	if errors.Is(err, eventlog.ErrEnded) {
 		app.JSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
 		return

@@ -413,3 +413,26 @@ func TestLayoutAcceptsFoldersKapiKnowsAndRefusesOthers(t *testing.T) {
 		t.Errorf("rename a known page: %v", err)
 	}
 }
+
+func TestEndingASessionTellsTheNotebookAtOnce(t *testing.T) {
+	home, s, _ := serving(t)
+	path := filepath.Join(t.TempDir(), "plan.html")
+	if err := os.WriteFile(path, []byte("<h1>Plan</h1>\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if r := call(t, home, &Request{Op: "open", Page: path, Dir: filepath.Dir(path)}); r.Error != "" {
+		t.Fatal(r.Error)
+	}
+	changed := s.Changes()
+	if _, err := s.End(path); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-changed:
+	case <-time.After(time.Second):
+		t.Fatal("ending a session did not wake the notebook, so home shows it live until its next poll")
+	}
+	if _, err := s.End(path); !errors.Is(err, eventlog.ErrEnded) {
+		t.Fatalf("a second End = %v, want eventlog.ErrEnded", err)
+	}
+}

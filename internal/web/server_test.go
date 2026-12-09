@@ -130,6 +130,14 @@ func (f *fakePages) Save(path, folder string) (string, error) {
 
 func (f *fakePages) Unsave(string) error { return nil }
 
+func (f *fakePages) End(path string) (eventlog.Event, error) {
+	_, l, err := f.Page(page.ID(path))
+	if err != nil {
+		return eventlog.Event{}, err
+	}
+	return l.End("human")
+}
+
 func (f *fakePages) Tab() func() {
 	f.mu.Lock()
 	f.tabs++

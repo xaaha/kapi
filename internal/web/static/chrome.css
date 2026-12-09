@@ -939,14 +939,14 @@ html { scroll-padding-top: var(--kapi-header-height); }
 }
 
 #kapi-chrome .kapi-menu-button svg,
-#kapi-chrome .kapi-menu svg {
+:is(#kapi-chrome, #kapi-home) .kapi-menu svg {
   width: 16px;
   height: 16px;
   flex: none;
   fill: currentColor;
 }
 
-#kapi-chrome .kapi-menu {
+:is(#kapi-chrome, #kapi-home) .kapi-menu {
   position: absolute;
   z-index: 2147483002;
   top: calc(100% + 4px);
@@ -963,11 +963,12 @@ html { scroll-padding-top: var(--kapi-header-height); }
   box-shadow: var(--kapi-shadow);
 }
 
-#kapi-chrome .kapi-menu[hidden] {
-  display: none;
+:is(#kapi-chrome, #kapi-home) .kapi-menu[hidden],
+#kapi-home .kapi-menu [hidden] {
+  display: none !important;
 }
 
-#kapi-chrome .kapi-panel-head .kapi-menu button {
+:is(#kapi-chrome .kapi-panel-head, #kapi-home) .kapi-menu button {
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr) auto;
   align-items: center;
@@ -981,12 +982,12 @@ html { scroll-padding-top: var(--kapi-header-height); }
   text-align: left;
 }
 
-#kapi-chrome .kapi-panel-head .kapi-menu button:is(:hover, :focus-visible) {
+:is(#kapi-chrome .kapi-panel-head, #kapi-home) .kapi-menu button:is(:hover, :focus-visible) {
   background: var(--kapi-blue-fill);
   outline: none;
 }
 
-#kapi-chrome .kapi-panel-head .kapi-menu [aria-haspopup="menu"][aria-expanded="true"] {
+:is(#kapi-chrome .kapi-panel-head, #kapi-home) .kapi-menu [aria-haspopup="menu"][aria-expanded="true"] {
   background: var(--kapi-blue-fill);
 }
 
@@ -994,25 +995,25 @@ html { scroll-padding-top: var(--kapi-header-height); }
   visibility: hidden;
 }
 
-#kapi-chrome .kapi-panel-head .kapi-menu :is([data-menu="session"], [data-menu="end"]) {
+:is(#kapi-chrome .kapi-panel-head, #kapi-home) .kapi-menu :is([data-menu="session"], [data-menu="end"]) {
   color: var(--kapi-red-text);
 }
 
-#kapi-chrome .kapi-panel-head .kapi-menu :is([data-menu="session"], [data-menu="end"]):is(:hover, :focus-visible),
-#kapi-chrome .kapi-panel-head .kapi-menu [data-menu="session"][aria-expanded="true"] {
+:is(#kapi-chrome .kapi-panel-head, #kapi-home) .kapi-menu :is([data-menu="session"], [data-menu="end"]):is(:hover, :focus-visible),
+:is(#kapi-chrome .kapi-panel-head, #kapi-home) .kapi-menu [data-menu="session"][aria-expanded="true"] {
   background: var(--kapi-red-tint);
 }
 
-#kapi-chrome .kapi-menu-caret {
+:is(#kapi-chrome, #kapi-home) .kapi-menu-caret {
   display: inline-flex;
   color: var(--kapi-muted);
 }
 
-#kapi-chrome .kapi-menu-group {
+:is(#kapi-chrome, #kapi-home) .kapi-menu-group {
   position: relative;
 }
 
-#kapi-chrome .kapi-submenu {
+:is(#kapi-chrome, #kapi-home) .kapi-submenu {
   position: absolute;
   top: -5px;
   right: calc(100% + 5px);
@@ -1027,7 +1028,7 @@ html { scroll-padding-top: var(--kapi-header-height); }
   box-shadow: var(--kapi-shadow);
 }
 
-#kapi-chrome .kapi-submenu::after {
+:is(#kapi-chrome, #kapi-home) .kapi-submenu::after {
   content: "";
   position: absolute;
   top: 0;
@@ -1036,11 +1037,11 @@ html { scroll-padding-top: var(--kapi-header-height); }
   width: 6px;
 }
 
-#kapi-chrome .kapi-submenu[hidden] {
+:is(#kapi-chrome, #kapi-home) .kapi-submenu[hidden] {
   display: none;
 }
 
-#kapi-chrome .kapi-menu .kapi-menu-detail {
+:is(#kapi-chrome, #kapi-home) .kapi-menu .kapi-menu-detail {
   grid-column: 2;
   margin-top: 2px;
   overflow: hidden;
@@ -2166,7 +2167,7 @@ html { scroll-padding-top: var(--kapi-header-height); }
 }
 
 @media screen and (max-width: 760px) {
-  #kapi-chrome .kapi-submenu {
+  :is(#kapi-chrome, #kapi-home) .kapi-submenu {
     position: static;
     width: auto;
     padding: 2px 0 2px 26px;
@@ -2175,15 +2176,15 @@ html { scroll-padding-top: var(--kapi-header-height); }
     box-shadow: none;
   }
 
-  #kapi-chrome .kapi-submenu::after {
+  :is(#kapi-chrome, #kapi-home) .kapi-submenu::after {
     content: none;
   }
 
-  #kapi-chrome .kapi-menu-caret svg {
+  :is(#kapi-chrome, #kapi-home) .kapi-menu-caret svg {
     transform: rotate(-90deg);
   }
 
-  #kapi-chrome [aria-expanded="true"] > .kapi-menu-caret svg {
+  :is(#kapi-chrome, #kapi-home) [aria-expanded="true"] > .kapi-menu-caret svg {
     transform: rotate(90deg);
   }
 
