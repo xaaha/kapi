@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/xaaha/kapi/internal/eventlog"
 	"github.com/xaaha/kapi/internal/page"
 	"github.com/xaaha/kapi/internal/settings"
 )
@@ -92,6 +93,15 @@ func (s *Server) Unsave(path string) error {
 	}
 	defer s.notebookChanged()
 	return st.SetSaved(false)
+}
+
+func (s *Server) End(path string) (eventlog.Event, error) {
+	_, l, err := s.store(path)
+	if err != nil {
+		return eventlog.Event{}, err
+	}
+	defer s.notebookChanged()
+	return l.End("human")
 }
 
 func removeMissing(path string) error {
