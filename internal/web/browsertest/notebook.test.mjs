@@ -935,7 +935,7 @@ test("End and delete on a page trashes its file and images, wakes kapi wait, and
   }
 });
 
-test("a home card has its own menu button outside the link, with the same in-menu confirm, delete and undo", async () => {
+test("a home card has its own menu button outside the link, with the page menu's entries, confirm, delete and undo", async () => {
   const { path } = notePage("cardnote", "Card note");
   const p = await home(base, { width: 1440 });
   try {
@@ -950,22 +950,32 @@ test("a home card has its own menu button outside the link, with the same in-men
     await p.eval(`${button}.focus()`);
     assert.equal(await p.eval(`getComputedStyle(${button}).opacity`), "1");
     await p.eval(`${button}.click()`);
-    const menuLabels = `[...document.querySelectorAll(".nb-card-menu :is([role=menuitem], .kapi-confirm-question):not([hidden])")].map((b) => b.textContent)`;
+    const topLabels = `[...document.querySelectorAll(".nb-card-menu > [role=menuitem]:not([hidden]), .nb-card-menu > [role=none]:not([hidden]) > [role=menuitem]")].map((b) => b.querySelector(".kapi-menu-label").textContent)`;
+    const sessionLabels = `[...document.querySelectorAll(".nb-card-menu [data-menu=session] + .kapi-submenu :is([role=menuitem], .kapi-confirm-question):not([hidden])")].map((b) => b.textContent)`;
     await p.waitFor(`!document.querySelector(".nb-card-menu").hidden`);
-    assert.deepEqual(await p.eval(menuLabels), ["Delete"]);
+    assert.deepEqual(await p.eval(topLabels), ["Export", "Save to library\u2026", "Copy path", "End session"]);
+    assert.equal(await p.eval(`document.querySelector(".nb-card-menu [data-menu=copy] .kapi-menu-detail").title`), realpathSync(path));
     assert.equal(await p.eval(`${button}.getAttribute("aria-expanded")`), "true");
-    assert.equal(await p.eval(`document.activeElement.textContent`), "Delete");
+    assert.equal(await p.eval(`document.activeElement.dataset.menu`), "export");
+    await p.key("End");
+    assert.equal(await p.eval(`document.activeElement.dataset.menu`), "session");
     await p.key("Enter");
-    assert.deepEqual(await p.eval(menuLabels), ["Delete Card note?", "Cancel", "Delete"]);
+    assert.deepEqual(await p.eval(sessionLabels), ["End session", "End and delete"]);
+    await p.key("ArrowDown");
+    assert.equal(await p.eval(`document.activeElement.textContent`), "End and delete");
+    await p.key("Enter");
+    assert.deepEqual(await p.eval(sessionLabels), ["Delete Card note?", "Cancel", "Delete"]);
     assert.equal(await p.eval(`document.activeElement.textContent`), "Cancel");
     await p.waitFor(`document.querySelector('.nb-card-menu .kapi-confirm-yes').hasAttribute("data-armed")`);
     await p.key("Enter");
-    assert.deepEqual(await p.eval(menuLabels), ["Delete"]);
+    assert.deepEqual(await p.eval(sessionLabels), ["End session", "End and delete"]);
+    await p.key("Escape");
     await p.key("Escape");
     await p.waitFor(`document.querySelector(".nb-card-menu").hidden && document.activeElement === ${button}`);
     assert.equal(existsSync(path), true);
 
     await p.eval(`${button}.click()`);
+    await p.eval(`document.querySelector('.nb-card-menu [data-menu=session]').click()`);
     await p.eval(`document.querySelector('.nb-card-menu .kapi-confirm-trigger').click()`);
     await p.eval(`window.deleteCalls = 0; const real = window.fetch; window.fetch = (url, opts) => { if (String(url).endsWith("/delete")) window.deleteCalls++; return real(url, opts); }`);
     await p.eval(`document.querySelector('.nb-card-menu .kapi-confirm-yes').click()`);
@@ -978,6 +988,49 @@ test("a home card has its own menu button outside the link, with the same in-men
     assert.equal(existsSync(join(trash, "files", "cardnote.html")), true);
     await p.eval(`document.querySelector(".nb-undo-button").click()`);
     await p.waitFor(`${hasCard("Card note")} && document.querySelector(".nb-undo").hidden`, 5000);
+    assert.equal(existsSync(path), true);
+    assert.deepEqual(p.errors, []);
+  } finally {
+    await p.close();
+  }
+});
+
+test("the home card menu runs the page menu's actions without opening the note", async () => {
+  mkdirSync(join(library, "Cards"), { recursive: true });
+  const { path, url } = await saveInto(draft("Card actions").url, "Cards");
+  const id = new URL(url).pathname.match(/p\/([0-9a-f]+)\//)[1];
+  const p = await home(base, { width: 1440 });
+  try {
+    await showAll(p);
+    await p.waitFor(hasCard("Card actions"));
+    const button = `[...document.querySelectorAll(".nb-card-menu-button")].find((b) => b.getAttribute("aria-label") === "Actions for Card actions")`;
+    const shown = `[...document.querySelectorAll(".nb-card-menu > [role=menuitem]")].filter((b) => !b.hidden).map((b) => b.dataset.menu)`;
+    await p.eval(`${button}.click()`);
+    assert.deepEqual(await p.eval(shown), ["unsave", "copy"]);
+    assert.deepEqual(await p.eval(`[...document.querySelectorAll(".nb-card-menu [hidden]")].filter((el) => el.getClientRects().length).map((el) => el.className || el.dataset.menu)`), []);
+    assert.equal(await p.eval(`!!document.querySelector(".nb-card-menu [data-menu=theme]")`), false);
+
+    await p.eval(`window.fetched = []; const real = window.fetch; window.fetch = (u, o) => (window.fetched.push(String(u)), real(u, o)); URL.createObjectURL = () => "blob:x"`);
+    await p.eval(`document.querySelector(".nb-card-menu [data-menu=markdown]").click()`);
+    await p.waitFor(`window.fetched.some((u) => u.endsWith("/p/${id}/export/markdown"))`);
+
+    await p.eval(`${button}.click()`);
+    await p.eval(`document.querySelector(".nb-card-menu [data-menu=unsave]").click()`);
+    await p.waitFor(`${undoText} === "Unsaved Card actions. It is temporary again."`, 5000);
+    await p.waitFor(`!document.querySelector('[data-page="${id}"]')?.closest(".nb-card-wrap").querySelector(".nb-badge-saved")`, 3000);
+    await p.eval(`${button}.click()`);
+    assert.deepEqual(await p.eval(shown), ["save", "copy"]);
+    await p.eval(`${button}.click()`);
+
+    await p.eval(`${button}.click()`);
+    await p.eval(`document.querySelector(".nb-card-menu [data-menu=session]").click()`);
+    await p.eval(`document.querySelector(".nb-card-menu [data-menu=end]").click()`);
+    const sessionLabel = `document.querySelector(".nb-card-menu [data-menu=session] .kapi-menu-label").textContent`;
+    await p.waitFor(`document.querySelector('[data-page="${id}"]')?.closest(".nb-card-wrap").querySelector(".nb-dot").dataset.state === "ended"`, 3000);
+    await p.eval(`${button}.click()`);
+    assert.equal(await p.eval(sessionLabel), "Delete");
+    await p.eval(`document.querySelector(".nb-card-menu [data-menu=session]").click()`);
+    assert.deepEqual(await p.eval(`[...document.querySelectorAll(".nb-card-menu [data-menu=session] + .kapi-submenu [role=menuitem]:not([hidden])")].map((b) => b.textContent)`), ["Delete page"]);
     assert.equal(existsSync(path), true);
     assert.deepEqual(p.errors, []);
   } finally {
@@ -1004,6 +1057,7 @@ test("the page menu and the home card menu confirm a delete with the same shared
     await showAll(h);
     await h.waitFor(hasCard("Same confirm"));
     await h.eval(`[...document.querySelectorAll(".nb-card-menu-button")].find((b) => b.getAttribute("aria-label") === "Actions for Same confirm").click()`);
+    await h.eval(`document.querySelector(".nb-card-menu [data-menu=session]").click()`);
     assert.deepEqual(await h.eval(look(".nb-card-menu", [".kapi-confirm-trigger .kapi-confirm-label"])), await p.eval(look(".kapi-menu", [".kapi-confirm-trigger .kapi-confirm-label"])));
 
     await p.eval(`document.querySelector(".kapi-menu .kapi-confirm-trigger").click()`);
@@ -1055,6 +1109,7 @@ test("deleting a note whose images another note shows keeps the images folder an
     await p.waitFor(hasCard("Shared images"));
     const button = `[...document.querySelectorAll(".nb-card-menu-button")].find((b) => b.getAttribute("aria-label") === "Actions for Shared images")`;
     await p.eval(`${button}.click()`);
+    await p.eval(`document.querySelector('.nb-card-menu [data-menu=session]').click()`);
     await p.eval(`document.querySelector('.nb-card-menu .kapi-confirm-trigger').click()`);
     await p.waitFor(`document.querySelector('.nb-card-menu .kapi-confirm-yes').hasAttribute("data-armed")`);
     await p.eval(`document.querySelector('.nb-card-menu .kapi-confirm-yes').click()`);

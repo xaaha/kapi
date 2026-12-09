@@ -9,6 +9,7 @@
   const { icon: sharedIcon } = await import(new URL("../../static/core.js", location.href));
   const { restorePrompt } = await import(new URL("../../static/restore-dialog.js", location.href));
   const { confirmStep } = await import(new URL("../../static/confirm.js", location.href));
+  const { download, exportName, pageMenu } = await import(new URL("../../static/page-menu.js", location.href));
 
   const STATUS = {
     connecting: "Connecting to kapi\u2026",
@@ -85,18 +86,13 @@
     archive: "M224,48H32A16,16,0,0,0,16,64V88a16,16,0,0,0,16,16v88a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V104a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48ZM208,192H48V104H208ZM224,88H32V64H224V88ZM96,136a8,8,0,0,1,8-8h48a8,8,0,0,1,0,16H104A8,8,0,0,1,96,136Z",
     unarchive: "M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm0,16V152h-28.7A15.86,15.86,0,0,0,168,156.69L148.69,176H107.31L88,156.69A15.86,15.86,0,0,0,76.69,152H48V48Zm0,160H48V168H76.69L96,187.31A15.86,15.86,0,0,0,107.31,192h41.38A15.86,15.86,0,0,0,160,187.31L179.31,168H208v40ZM90.34,109.66a8,8,0,0,1,0-11.32l32-32a8,8,0,0,1,11.32,0l32,32a8,8,0,0,1-11.32,11.32L136,91.31V152a8,8,0,0,1-16,0V91.31l-18.34,18.35A8,8,0,0,1,90.34,109.66Z",
     android: "M176,148a12,12,0,1,1-12-12A12,12,0,0,1,176,148ZM92,136a12,12,0,1,0,12,12A12,12,0,0,0,92,136Zm148,24v24a16,16,0,0,1-16,16H32a16,16,0,0,1-16-16V161.13A113.38,113.38,0,0,1,51.4,78.72L26.34,53.66A8,8,0,0,1,37.66,42.34L63.82,68.5a111.43,111.43,0,0,1,128.55-.19l26-26a8,8,0,0,1,11.32,11.32L204.82,78.5c.75.71,1.5,1.43,2.24,2.17A111.25,111.25,0,0,1,240,160Zm-16,0a96,96,0,0,0-96-96h-.34C74.91,64.18,32,107.75,32,161.13V184H224Z",
-    download: "M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z",
     image: "M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,16V158.75l-26.07-26.06a16,16,0,0,0-22.63,0l-20,20-44-44a16,16,0,0,0-22.62,0L40,149.37V56ZM40,172l52-52,80,80H40Zm176,28H194.63l-36-36,20-20L216,181.38V200ZM144,100a12,12,0,1,1,12,12A12,12,0,0,1,144,100Z",
     pencil: "M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z",
     flip: "M224,48V96a8,8,0,0,1-8,8H168a8,8,0,0,1,0-16h28.69L182.06,73.37a79.56,79.56,0,0,0-56.13-23.43h-.45A79.52,79.52,0,0,0,69.59,72.71,8,8,0,0,1,58.41,61.27a96,96,0,0,1,135,.79L208,76.69V48a8,8,0,0,1,16,0ZM186.41,183.29a80,80,0,0,1-112.47-.66L59.31,168H88a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V179.31l14.63,14.63A95.43,95.43,0,0,0,130,222.06h.53a95.36,95.36,0,0,0,67.07-27.33,8,8,0,0,0-11.18-11.44Z",
-    copy: "M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z",
     minus: "M216,136H40a8,8,0,0,1,0-16H216a8,8,0,0,1,0,16Z",
     expand: "M216,48V96a8,8,0,0,1-16,0V67.31l-50.34,50.35a8,8,0,0,1-11.32-11.32L188.69,56H160a8,8,0,0,1,0-16h48A8,8,0,0,1,216,48ZM106.34,138.34,56,188.69V160a8,8,0,0,0-16,0v48a8,8,0,0,0,8,8H96a8,8,0,0,0,0-16H67.31l50.35-50.34a8,8,0,0,0-11.32-11.32Z",
     collapse: "M213.66,53.66,163.31,104H192a8,8,0,0,1,0,16H144a8,8,0,0,1-8-8V64a8,8,0,0,1,16,0V92.69l50.34-50.35a8,8,0,0,1,11.32,11.32ZM112,136H64a8,8,0,0,0,0,16H92.69L42.34,202.34a8,8,0,0,0,11.32,11.32L104,163.31V192a8,8,0,0,0,16,0V144A8,8,0,0,0,112,136Z",
     plus: "M216,120H136V40a8,8,0,0,0-16,0v80H40a8,8,0,0,0,0,16h80v80a8,8,0,0,0,16,0V136h80a8,8,0,0,0,0-16Z",
-    stop: "M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216ZM160,88H96a8,8,0,0,0-8,8v64a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V96A8,8,0,0,0,160,88Zm-8,64H104V104h48Z",
-    caret: "M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z",
-    printer: "M214.67,72H200V40a8,8,0,0,0-8-8H64a8,8,0,0,0-8,8V72H41.33C27.36,72,16,82.77,16,96v80a8,8,0,0,0,8,8H56v32a8,8,0,0,0,8,8H192a8,8,0,0,0,8-8V184h32a8,8,0,0,0,8-8V96C240,82.77,228.64,72,214.67,72ZM72,48H184V72H72ZM184,208H72V160H184Zm40-40H200V152a8,8,0,0,0-8-8H64a8,8,0,0,0-8,8v16H32V96c0-4.41,4.19-8,9.33-8H214.67c5.14,0,9.33,3.59,9.33,8Zm-24-52a12,12,0,1,1-12-12A12,12,0,0,1,200,116Z",
     outline: "M80,64a8,8,0,0,1,8-8H216a8,8,0,0,1,0,16H88A8,8,0,0,1,80,64Zm136,56H88a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Zm0,64H88a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16ZM44,52A12,12,0,1,0,56,64,12,12,0,0,0,44,52Zm0,64a12,12,0,1,0,12,12A12,12,0,0,0,44,116Zm0,64a12,12,0,1,0,12,12A12,12,0,0,0,44,180Z",
     chat: "M128,24A104,104,0,0,0,37,178L24,224l46-13A104,104,0,1,0,128,24Zm0,192a87,87,0,0,1-52-17l-3-2-26,7,7-26-2-3A88,88,0,1,1,128,216Z",
     back: "M232,200a8,8,0,0,1-16,0,88.1,88.1,0,0,0-88-88H51.31l34.35,34.34a8,8,0,0,1-11.32,11.32l-48-48a8,8,0,0,1,0-11.32l48-48A8,8,0,0,1,85.66,61.66L51.31,96H128A104.11,104.11,0,0,1,232,200Z",
@@ -226,50 +222,21 @@
   } catch {}
   const readButton = h("button", { type: "button", class: "kapi-read-button", "aria-label": "Read view", "aria-keyshortcuts": keyWords("readView"), "data-tip": `Read view ${keyHint("readView")}`, onclick: () => setReading(!reading) }, icon("book"));
   const menuButton = h("button", { type: "button", class: "kapi-menu-button", "aria-label": "Page menu", title: "Page menu", "aria-haspopup": "menu", "aria-expanded": "false" }, icon("dots"));
-  const EXPORTS = [
-    { glyph: "download", label: "HTML", run: () => exportFile("html", () => pageName) },
-    { glyph: "download", label: "Markdown", run: () => exportFile("markdown", (type) => pageName.replace(/\.html?$/i, "") + (type === "application/zip" ? ".zip" : ".md")) },
-    { glyph: "printer", label: "PDF", run: () => print() },
-  ];
-  const MENU = [
-    { glyph: "bookmark", id: "save", label: "Save to library\u2026", run: () => openSave() },
-    { glyph: "bookmark", id: "unsave", label: "Unsave", run: () => unsave() },
-    { glyph: "copy", id: "copy", label: "Copy path", detail: pagePath, run: copyPath },
-  ];
-  const menuEntry = ({ id, glyph, label, detail, run }) =>
-    h("button", { type: "button", role: "menuitem", tabindex: "-1", ...(id && { "data-menu": id }), onclick: () => (closeMenu(true), run()) },
-      icon(glyph), h("span", { class: "kapi-menu-label", text: label }), ...(detail ? [h("code", { class: "kapi-menu-detail", title: detail, text: `\u200e${detail}` })] : []));
-  const endEntry = menuEntry({ id: "end", glyph: "stop", label: "End session", run: endSession });
-  const deleteStep = confirmStep({
-    label: () => (ended ? "Delete page" : "End and delete"),
-    question: () => `Delete ${pageTitle.textContent || pageName}?`,
-    menu: true,
-    run: () => deletePage(),
-    onChange: (on) => (endEntry.hidden = on || ended),
+  const menu = pageMenu({
+    actions: {
+      exportFile,
+      print: () => print(),
+      save: () => openSave(),
+      unsave: () => unsave(),
+      copyPath,
+      end: endSession,
+      remove: () => deletePage(),
+      title: () => pageTitle.textContent || pageName,
+    },
+    theme: window.kapiTheme?.entries && ((close) => window.kapiTheme.entries({ icon: sharedIcon, close })),
   });
-  const submenus = [];
-  const submenuGroup = (id, glyph, label, items) => {
-    const button = h("button", { type: "button", role: "menuitem", tabindex: "-1", "data-menu": id, "aria-haspopup": "menu", "aria-expanded": "false" },
-      icon(glyph), h("span", { class: "kapi-menu-label", text: label }), h("span", { class: "kapi-menu-caret" }, icon("caret")));
-    const list = h("div", { class: "kapi-submenu", role: "menu", "aria-label": label, hidden: "" }, ...items);
-    const group = h("div", { class: "kapi-menu-group", role: "none" }, button, list);
-    submenus.push({ button, list, group });
-    return group;
-  };
-  const themeItems = () => {
-    const entries = window.kapiTheme?.entries;
-    return entries ? [submenuGroup("theme", "theme", "Theme", entries({ icon: sharedIcon, close: () => closeMenu(true) }))] : [];
-  };
-  const menu = h("div", { class: "kapi-menu", role: "menu", "aria-label": "Page", hidden: "" },
-    submenuGroup("export", "download", "Export", EXPORTS.map(menuEntry)), ...themeItems(), ...MENU.map(menuEntry),
-    submenuGroup("session", "stop", "End session", [endEntry, deleteStep.el]));
-  const sessionMenu = submenus.at(-1);
-  const syncSaved = () => {
-    const saved = main.dataset.saved === "true";
-    menu.querySelector('[data-menu="save"]').hidden = saved;
-    menu.querySelector('[data-menu="unsave"]').hidden = !saved;
-  };
-  syncSaved();
+  const syncMenu = () => menu.set({ path: pagePath, saved: main.dataset.saved === "true", ended });
+  syncMenu();
   const panel = h("aside", { class: "kapi-panel", "aria-label": "kapi chat" },
     h("div", { class: "kapi-chat-head" }, backToPage, h("strong", {}, icon("chat"), "Agent chat"), h("span", { class: "kapi-chat-head-tools" }, expandPanelButton, collapsePanelButton)), tabs,
     restartBox, notice, chat, notesView,
@@ -367,7 +334,7 @@
       h("span", { class: "kapi-logo", "aria-hidden": "true" }), h("span", { class: "kapi-site-name", text: "Kapi" })),
     h("nav", { class: "kapi-breadcrumbs", "aria-label": "Breadcrumb" },
       h("a", { href: homeURL, text: "All notes" }), icon("caret"), pageTitle),
-    h("div", { class: "kapi-panel-head kapi-site-actions" }, undoButton, searchButton, chatButton, menuButton, menu));
+    h("div", { class: "kapi-panel-head kapi-site-actions" }, undoButton, searchButton, chatButton, menuButton, menu.el));
   const outlineTools = h("div", { class: "kapi-page-tools kapi-outline-tools" }, outlineButton);
   const readTools = h("div", { class: "kapi-page-tools kapi-read-tools" }, readButton);
   root.prepend(siteHead);
@@ -719,97 +686,9 @@
     return true;
   }
 
-  const menuItems = (within) => [...within.querySelectorAll(':scope > :is([role="menuitem"], [role="menuitemradio"]):not([hidden]), :scope > [role="none"] > [role="menuitem"]:not([hidden]), :scope > [role="group"] > [role="menuitemradio"]')];
-  let hoverOpened = false;
-  let submenuTimer;
+  menuButton.addEventListener("click", () => (menu.isOpen() ? menu.close(true) : menu.open(() => menuButton)));
 
-  let openSub = null;
-
-  function openSubmenu(sub, focusFirst) {
-    if (openSub !== sub) closeSubmenu(false);
-    openSub = sub;
-    sub.list.hidden = false;
-    sub.button.setAttribute("aria-expanded", "true");
-    if (focusFirst) menuItems(sub.list)[0].focus();
-  }
-
-  function closeSubmenu(refocus) {
-    hoverOpened = false;
-    clearTimeout(submenuTimer);
-    if (!openSub) return;
-    if (openSub === sessionMenu) deleteStep.disarm();
-    const sub = openSub;
-    openSub = null;
-    sub.list.hidden = true;
-    sub.button.setAttribute("aria-expanded", "false");
-    if (refocus) sub.button.focus();
-  }
-
-  function openMenu() {
-    menu.hidden = false;
-    menuButton.setAttribute("aria-expanded", "true");
-    menuItems(menu)[0].focus();
-  }
-
-  function closeMenu(refocus) {
-    if (menu.hidden) return;
-    closeSubmenu(false);
-    menu.hidden = true;
-    menuButton.setAttribute("aria-expanded", "false");
-    if (refocus) menuButton.focus();
-  }
-
-  menuButton.addEventListener("click", () => (menu.hidden ? openMenu() : closeMenu(true)));
-  for (const sub of submenus) {
-    sub.button.addEventListener("click", () => {
-      if (hoverOpened && openSub === sub) hoverOpened = false;
-      else if (openSub !== sub) openSubmenu(sub, false);
-      else closeSubmenu(true);
-    });
-    const hoverOpen = () => {
-      openSubmenu(sub, false);
-      hoverOpened = true;
-    };
-    sub.group.addEventListener("pointerenter", (e) => {
-      if (e.pointerType !== "mouse") return;
-      clearTimeout(submenuTimer);
-      if (openSub === sub) return;
-      if (openSub) submenuTimer = setTimeout(hoverOpen, 300);
-      else hoverOpen();
-    });
-    sub.group.addEventListener("pointerleave", (e) => {
-      if (e.pointerType !== "mouse" || !openSub || deleteStep.confirming()) return;
-      clearTimeout(submenuTimer);
-      submenuTimer = setTimeout(() => closeSubmenu(openSub.list.contains(document.activeElement)), 300);
-    });
-  }
-  menu.addEventListener("keydown", (e) => {
-    if (!SHORTCUTS.is("menuLeave", e)) e.stopPropagation();
-    const inSubmenu = !!openSub && openSub.list.contains(e.target);
-    const items = menuItems(inSubmenu ? openSub.list : menu);
-    const opener = submenus.find((sub) => sub.button === e.target);
-    const at = items.indexOf(document.activeElement);
-    const to = SHORTCUTS.is("menuNext", e) ? at + 1 : SHORTCUTS.is("menuPrevious", e) ? at - 1 : SHORTCUTS.is("menuFirst", e) ? 0 : SHORTCUTS.is("menuLast", e) ? items.length - 1 : undefined;
-    if (to !== undefined) {
-      e.preventDefault();
-      if (!inSubmenu) closeSubmenu(false);
-      items[(to + items.length) % items.length].focus();
-    } else if (opener && SHORTCUTS.is("menuOpen", e)) {
-      e.preventDefault();
-      openSubmenu(opener, true);
-    } else if (inSubmenu && SHORTCUTS.is("menuBack", e)) {
-      e.preventDefault();
-      closeSubmenu(true);
-    } else if (SHORTCUTS.is("dismiss", e)) {
-      e.preventDefault();
-      closeMenu(true);
-    } else if (SHORTCUTS.is("menuLeave", e)) closeMenu(false);
-  });
-  document.addEventListener("pointerdown", (e) => {
-    if (!menu.hidden && !menu.contains(e.target) && !menuButton.contains(e.target)) closeMenu(false);
-  }, true);
-
-  async function exportFile(format, nameFor) {
+  async function exportFile(format) {
     let res;
     try {
       res = await fetch(`${base}/export/${format}`);
@@ -819,12 +698,7 @@
     if (await restartedReply(res)) return;
     if (!res.ok) return say(`Could not export the page: ${(await res.text()).trim()}`, "error");
     const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    const link = h("a", { href: url, download: nameFor(blob.type), hidden: "" });
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    download(blob, exportName(pageName, format, blob.type));
   }
 
   function leaveDeleted(kept = false) {
@@ -842,7 +716,7 @@
     }
     if (res?.ok) return leaveDeleted((await res.json().catch(() => ({}))).keptImages === true);
     const why = res ? (await res.json().catch(() => ({}))).error || `HTTP ${res.status}` : "Could not reach kapi. Check that the daemon is running.";
-    closeMenu(true);
+    menu.close(true);
     say(`Could not delete the page: ${why}`, "error");
   }
 
@@ -873,7 +747,7 @@
     if (!res) return;
     if (!res.ok) return say(res.data.error || `kapi could not unsave the page (HTTP ${res.status}).`, "error");
     main.dataset.saved = "false";
-    syncSaved();
+    syncMenu();
     say("Unsaved. The note stays where it is and is temporary again.");
   }
 
@@ -2699,9 +2573,7 @@
 
   function setEnded(on) {
     ended = on;
-    endEntry.hidden = on || deleteStep.confirming();
-    sessionMenu.button.querySelector(".kapi-menu-label").textContent = on ? "Delete" : "End session";
-    deleteStep.refresh();
+    syncMenu();
   }
 
   function agentState() {
@@ -2773,7 +2645,7 @@
       addEntry(ev, h("div", {}, ...(ev.quote ? [h("blockquote", { class: "kapi-msg-quote", text: clip(ev.quote, 200) })] : []),
         prose("div", "kapi-msg-text", ev.text, ev.html), ...thumbs(ev.files)));
     }
-    if (ev.kind === "end" && ev.text === "deleted" && new Date(ev.time) >= loadedAt && !deleteStep.busy()) return leaveDeleted();
+    if (ev.kind === "end" && ev.text === "deleted" && new Date(ev.time) >= loadedAt && !menu.deleting()) return leaveDeleted();
     if (ev.kind === "end") {
       setEnded(true);
       log.append(h("li", { class: "kapi-end", "data-seq": ev.seq, text: `${ev.text === "deleted" ? "You deleted the page" : "You ended the session"}${clock(ev.time)}` }));
@@ -3900,6 +3772,12 @@
     if (e.key === handoffKey && e.newValue) takeOver();
   });
   if (missing) askRestore(missing);
+  if (new URLSearchParams(location.search).has("print")) {
+    history.replaceState(history.state, "", location.pathname);
+    const printWhenLoaded = () => document.fonts.ready.then(() => print());
+    if (document.readyState === "complete") printWhenLoaded();
+    else addEventListener("load", printWhenLoaded, { once: true });
+  }
   const restoredRev = Number(new URLSearchParams(location.search).get("restored"));
   if (restoredRev) {
     history.replaceState(history.state, "", location.pathname);
