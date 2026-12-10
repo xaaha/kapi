@@ -14,6 +14,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"runtime/debug"
 	"slices"
@@ -90,8 +91,8 @@ func newRoot(c api, in io.Reader, out io.Writer, sleep func(time.Duration)) *cli
 			statusCmd(c, out),
 			daemonCmd(),
 			newPresetCmd(out),
-			newPublishCmd(out),
-			newExportCmd(out),
+			newPublishCmd(c, out),
+			newExportCmd(c, out),
 			attachCmd(c, out),
 			newOpenCmd(c, out),
 			newNewCmd(c, out),
@@ -119,7 +120,7 @@ func watchCmd(c api, out io.Writer, sleep func(time.Duration)) *cli.Command {
 			{Command: "kapi watch plan.html", Description: "Stream events for the agent"},
 		},
 		Run: func(args []string) error {
-			page, err := pagePath(args, 1, "watch")
+			page, err := pagePath(c, args, 1, "watch")
 			if err != nil {
 				return err
 			}
@@ -172,7 +173,7 @@ func waitCmd(c api, out io.Writer, sleep func(time.Duration)) *cli.Command {
 			{Command: "kapi wait plan.html", Description: "Wait for the human's next message"},
 		},
 		Run: func(args []string) error {
-			page, err := pagePath(args, 1, "wait")
+			page, err := pagePath(c, args, 1, "wait")
 			if err != nil {
 				return err
 			}
@@ -222,7 +223,7 @@ func seenCmd(c api, out io.Writer) *cli.Command {
 			{Command: "kapi seen plan.html 12", Description: "You read every event through #12"},
 		},
 		Run: func(args []string) error {
-			page, err := pagePath(args, 2, "seen")
+			page, err := pagePath(c, args, 2, "seen")
 			if err != nil {
 				return err
 			}
@@ -275,7 +276,7 @@ func messageCmd(c api, out io.Writer, name, author, short string) *cli.Command {
 			{Command: "kapi " + name + ` --on cutover plan.html "is this still true?"`, Description: "Message about one element"},
 		},
 		Run: func(args []string) error {
-			page, err := pagePath(args, 2, name)
+			page, err := pagePath(c, args, 2, name)
 			if err != nil {
 				return err
 			}
@@ -328,7 +329,7 @@ func pendingCmd(c api, out io.Writer) *cli.Command {
 		Flags: fs,
 		Args:  []cli.ArgDef{pageArg},
 		Run: func(args []string) error {
-			page, err := pagePath(args, 1, "pending")
+			page, err := pagePath(c, args, 1, "pending")
 			if err != nil {
 				return err
 			}
@@ -356,7 +357,7 @@ func statusCmd(c api, out io.Writer) *cli.Command {
 		Flags: flag.NewFlagSet("status", flag.ContinueOnError),
 		Args:  []cli.ArgDef{pageArg},
 		Run: func(args []string) error {
-			page, err := pagePath(args, 1, "status")
+			page, err := pagePath(c, args, 1, "status")
 			if err != nil {
 				return err
 			}
@@ -466,7 +467,7 @@ func attachCmd(c api, out io.Writer) *cli.Command {
 			{Command: "kapi attach plan.html before.png after.png", Description: "Add two images side by side"},
 		},
 		Run: func(args []string) error {
-			pg, err := pagePath(args, 2, "attach")
+			pg, err := pagePath(c, args, 2, "attach")
 			if err != nil {
 				return err
 			}
@@ -543,7 +544,7 @@ func referenced(page, name string) bool {
 	return err != nil || bytes.Contains(src, []byte(name))
 }
 
-func newPublishCmd(out io.Writer) *cli.Command {
+func newPublishCmd(c api, out io.Writer) *cli.Command {
 	return &cli.Command{
 		Name:  "publish",
 		Short: "Publish a read-only snapshot of a page to your hub and print its URL",
@@ -557,7 +558,7 @@ func newPublishCmd(out io.Writer) *cli.Command {
 			{Command: "kapi publish plan.html", Description: "Publish plan.html and print its URL"},
 		},
 		Run: func(args []string) error {
-			page, err := pagePath(args, 1, "publish")
+			page, err := pagePath(c, args, 1, "publish")
 			if err != nil {
 				return err
 			}
@@ -590,7 +591,7 @@ var stdoutIsTerminal = func(w io.Writer) bool {
 	return err == nil && info.Mode()&os.ModeCharDevice != 0
 }
 
-func newExportCmd(out io.Writer) *cli.Command {
+func newExportCmd(c api, out io.Writer) *cli.Command {
 	fs := flag.NewFlagSet("export", flag.ContinueOnError)
 	md := fs.Bool("md", false, "Export as Markdown")
 	dir := fs.String("out", ".", "Folder to write the file into, or - to print it")
@@ -610,7 +611,7 @@ func newExportCmd(out io.Writer) *cli.Command {
 			if !*md {
 				return errors.New("pick a format: --md\nSee 'kapi export --help' for usage")
 			}
-			page, err := pagePath(args, 1, "export")
+			page, err := pagePath(c, args, 1, "export")
 			if err != nil {
 				return err
 			}
@@ -710,7 +711,7 @@ func newOpenCmd(c api, out io.Writer) *cli.Command {
 			{Command: "kapi open --print plan.html", Description: "Only print the URL"},
 		},
 		Run: func(args []string) error {
-			page, err := pagePath(args, 1, "open")
+			page, err := pagePath(c, args, 1, "open")
 			if err != nil {
 				return err
 			}
@@ -1241,9 +1242,25 @@ func recoverMissing(c api, page string) error {
 	return nil
 }
 
-func pagePath(args []string, want int, command string) (string, error) {
+// pageIDArg is the form of a page id, as kapi ls --json and page URLs show it.
+var pageIDArg = regexp.MustCompile(`^[0-9a-f]{16}$`)
+
+// pagePath turns a command's page argument into an absolute path. A page id
+// that is not also a file here resolves to the page kapi knows by that id.
+func pagePath(c api, args []string, want int, command string) (string, error) {
 	if len(args) < want {
 		return "", fmt.Errorf("expected %d argument(s), got %d\nSee 'kapi %s --help' for usage", want, len(args), command)
+	}
+	if _, err := os.Lstat(args[0]); pageIDArg.MatchString(args[0]) && errors.Is(err, os.ErrNotExist) {
+		resp, err := c.Do(&daemon.Request{Op: "index"})
+		if err != nil {
+			return "", err
+		}
+		for i := range resp.Index {
+			if resp.Index[i].ID == args[0] {
+				return resp.Index[i].Path, nil
+			}
+		}
 	}
 	return filepath.Abs(args[0])
 }

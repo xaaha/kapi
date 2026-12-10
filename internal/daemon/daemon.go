@@ -702,6 +702,13 @@ func (s *Server) open(enc *json.Encoder, req *Request) {
 		reply(enc, &Response{Error: fmt.Sprintf("open directory must be absolute: %q", req.Dir)})
 		return
 	}
+	if _, err := os.Stat(filepath.Join(s.home, "pages", page.ID(path))); errors.Is(err, os.ErrNotExist) {
+		// A path kapi has never seen that is not a file is a typo, not a page: keep it out of kapi ls.
+		if _, err := os.Lstat(path); err != nil {
+			reply(enc, &Response{Error: err.Error()})
+			return
+		}
+	}
 	st, _, opened, err := s.openStore(path)
 	if err != nil {
 		reply(enc, &Response{Error: err.Error()})
