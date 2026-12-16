@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -66,5 +67,38 @@ func TestKapiLsListsTheLastViewedPageFirstAcrossARestart(t *testing.T) {
 	lines := strings.Split(strings.TrimSpace(table), "\n")
 	if len(lines) != 3 || !strings.HasPrefix(lines[0], "TITLE") || !strings.HasPrefix(lines[1], "first page") || !strings.Contains(lines[1], "just now") || !strings.HasSuffix(lines[1], filepath.Join(dir, "first.html")) {
 		t.Errorf("kapi ls =\n%s", table)
+	}
+}
+
+func TestKapiOpenResolvesAPageIDAndLeavesNoPhantomForATypo(t *testing.T) {
+	e := newE2E(t)
+	e.env = append(e.env, "KAPI_NO_BROWSER=1")
+	if err := os.WriteFile(e.page, []byte("<h1>plan</h1>\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	e.kapi("open", e.page)
+	var pages []struct{ ID, Path string }
+	list := func() {
+		pages = nil
+		if err := json.Unmarshal([]byte(e.kapi("ls", "--json")), &pages); err != nil {
+			t.Fatal(err)
+		}
+	}
+	list()
+	if len(pages) != 1 {
+		t.Fatalf("kapi ls = %v, want the one page", pages)
+	}
+	// From another directory, by id: kapi must not read the id as a file name.
+	if out := e.kapi("open", "--print", pages[0].ID); !strings.Contains(out, "/p/"+pages[0].ID+"/") {
+		t.Errorf("kapi open <id> printed %q, want the page's URL", out)
+	}
+	cmd := exec.Command(e.bin, "open", filepath.Join(filepath.Dir(e.page), "typo.html")) //nolint:gosec // runs the kapi binary this test just built
+	cmd.Env = e.env
+	if out, err := cmd.CombinedOutput(); err == nil {
+		t.Errorf("kapi open of a file that does not exist succeeded: %s", out)
+	}
+	list()
+	if len(pages) != 1 {
+		t.Errorf("kapi ls after a mistyped open = %v, want no phantom page", pages)
 	}
 }
