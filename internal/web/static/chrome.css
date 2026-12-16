@@ -2817,7 +2817,7 @@ html { scroll-padding-top: var(--kapi-header-height); }
   cursor: text;
 }
 
-html[data-kapi-head-hidden] {
+html[data-kapi-head-hidden] :is(#kapi-chrome, #kapi-page th) {
   --kapi-head-offset: 0px;
 }
 

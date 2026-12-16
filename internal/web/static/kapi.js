@@ -593,7 +593,7 @@
     dockBar(true);
     const areaRight = pageAreaRight();
     const { width, height } = bar.getBoundingClientRect();
-    const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--kapi-head-offset")) || 0;
+    const top = parseFloat(getComputedStyle(bar).getPropertyValue("--kapi-head-offset")) || 0;
     const fits = (x, y) => x >= 4 && x + width <= areaRight - 4 && y >= top && y + height <= innerHeight;
     const p = selectionRect();
     const py = p && Math.min(Math.max(p.top + p.height / 2 - height / 2, 4), innerHeight - height - 4);
